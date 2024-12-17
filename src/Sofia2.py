@@ -57,12 +57,14 @@ def create_dir(dir):
         shutil.rmtree(dir)
     os.makedirs(dir)
 
-dir = Path('mascara')
+path_origen = '../images/'
+path_destino = '../mascara/'
+dir = Path(path_destino)
 create_dir(dir)
 
-for file in os.listdir(os.fsencode('v5')):
+for file in os.listdir(os.fsencode(path_origen)):
     filename = os.fsdecode(file)
-    relative_path = 'v5/' + filename
+    relative_path = path_origen + filename
     imgBGR = cv2.imread(relative_path, cv2.IMREAD_COLOR)
     imgBGR = crop(imgBGR)
     imgGris = cv2.cvtColor(imgBGR, cv2.COLOR_BGR2GRAY)
@@ -84,5 +86,5 @@ for file in os.listdir(os.fsencode('v5')):
     img = np.zeros(imgGris.shape, np.uint8)
     cv2.drawContours(img, [pieza], -1, (255, 255, 255), thickness=cv2.FILLED)
 
-    destination_path = 'mascara/' + filename
+    destination_path = path_destino + filename
     cv2.imwrite(destination_path, img)

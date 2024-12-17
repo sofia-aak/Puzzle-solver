@@ -14,7 +14,7 @@ def filter(contorno, area_min):
     except ZeroDivisionError:
         return False
 
-path = "IMG_2091.JPG"
+path = "../images/IMG_2091.JPG"
 
 imgBGR = cv2.imread(path, cv2.IMREAD_COLOR)
 imgRGB = cv2.cvtColor(imgBGR, cv2.COLOR_BGR2RGB)

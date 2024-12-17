@@ -31,7 +31,7 @@ def crop (imgBGR, imgGris):
 
 
 
-path = 'v5/IMG_2134.JPG'
+path = '../images/IMG_2134.JPG'
 
 imgBGR = cv2.imread(path, cv2.IMREAD_COLOR)
 imgGris = cv2.imread(path, cv2.IMREAD_GRAYSCALE)
