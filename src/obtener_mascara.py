@@ -33,20 +33,39 @@ def filter_posicion(contorno, centro, error):
         return False
 
 
-def crop(imgBGR: Image) -> Image:
-    alto, ancho, _ = imgBGR.shape
+def crop(img: Image) -> Image:
+    alto, ancho = img.shape[:2]
 
     # Dimensiones del cuadrado
-    lado_cuadrado = 1500
+    LADO_CUADRADO = 1500
 
     # Calcular las coordenadas del cuadrado centrado
-    x1 = ((ancho - lado_cuadrado) // 2) - 350
-    y1 = (alto - lado_cuadrado) // 2
-    x2 = x1 + lado_cuadrado
-    y2 = y1 + lado_cuadrado
-    imgBGR = imgBGR[y1:y2, x1:x2]
+    x1 = ((ancho - LADO_CUADRADO) // 2) - 350
+    y1 = (alto - LADO_CUADRADO) // 2
+    x2 = x1 + LADO_CUADRADO
+    y2 = y1 + LADO_CUADRADO
+    img = img[y1:y2, x1:x2]
 
-    return imgBGR
+    return img
+
+
+def center_piece(imgGris: Image) -> Image:
+    contornos, _ = cv2.findContours(
+        imgGris, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_NONE
+    )
+
+    piece = max(contornos, key=lambda cx: int(cv2.contourArea(cx)))
+
+    M = cv2.moments(piece)
+    cx = int(M["m10"] / M["m00"])
+    cy = int(M["m01"] / M["m00"])
+
+    rows, cols = imgGris.shape
+    center = (rows // 2, cols // 2)
+
+    translation_matrix = np.float32([[1, 0, center[0] - cx], [0, 1, center[1] - cy]])
+
+    return cv2.warpAffine(imgGris, translation_matrix, (cols, rows))
 
 
 def mascara(imgBGR: Image) -> Image:
@@ -70,6 +89,7 @@ def mascara(imgBGR: Image) -> Image:
 
     img = np.zeros(imgGris.shape, np.uint8)
     cv2.drawContours(img, [pieza], -1, (255, 255, 255), thickness=cv2.FILLED)
+    img = center_piece(img)
 
     return img
 
