@@ -49,14 +49,8 @@ def crop(img: Image) -> Image:
     return img
 
 
-def center_piece(imgGris: Image) -> Image:
-    contornos, _ = cv2.findContours(
-        imgGris, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_NONE
-    )
-
-    piece = max(contornos, key=lambda cx: int(cv2.contourArea(cx)))
-
-    M = cv2.moments(piece)
+def center_piece(imgGris: Image, contour) -> Image:
+    M = cv2.moments(contour)
     cx = int(M["m10"] / M["m00"])
     cy = int(M["m01"] / M["m00"])
 
@@ -89,7 +83,7 @@ def mascara(imgBGR: Image) -> Image:
 
     img = np.zeros(imgGris.shape, np.uint8)
     cv2.drawContours(img, [pieza], -1, (255, 255, 255), thickness=cv2.FILLED)
-    img = center_piece(img)
+    img = center_piece(img, pieza)
 
     return img
 
