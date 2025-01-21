@@ -127,8 +127,11 @@ def classificar_borde(contorno, centro_borde: vector.Point, centro_img: vector.P
         vector.from_points(centro_img, centro_borde)
     )
 
-    COTA_ERROR = 10
-    if dist_mean_to_border_center < COTA_ERROR:
+    epsilon = 0.1*cv2.arcLength(contorno,False)
+    approx = cv2.approxPolyDP(contorno,epsilon,False)
+
+    COTA_ERROR = 7
+    if len(approx) == 2:
         return Edge.FLAT
     elif dist_mean_to_img_center < dist_border_center_to_img_center:
         return Edge.IN
