@@ -1,19 +1,18 @@
-import esquinas
 import cv2
 import numpy as np
+
 from pathlib import Path
+
 import itertools
+from enum import Enum, auto
+
 import image
 from image import Image
-from enum import Enum, auto
+
 import mascara
 
-
-class Corner(Enum):
-    TOP_LEFT = auto()
-    TOP_RIGHT = auto()
-    BOTTOM_RIGHT = auto()
-    BOTTOM_LEFT = auto()
+import esquinas
+from esquinas import Corner
 
 
 class Edge(Enum):
