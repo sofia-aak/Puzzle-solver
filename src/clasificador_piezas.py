@@ -70,7 +70,7 @@ def classify_edges(edges, corner_positions):
         cont_M, cont_F = 0, 0
         match position:
             case Edge_positions.TOP:
-                for i in range(len(edges[0])):
+                for i in edges[0]:
                     if i[1] < corner_positions[0][1] - tolerance: #miro si es M
                         cont_M += 1
                     elif i[1] > corner_positions[0][1] + tolerance: #miro si es F
@@ -78,7 +78,7 @@ def classify_edges(edges, corner_positions):
                 edges_type.append(classify(cont_M,cont_F))
 
             case Edge_positions.RIGHT:
-                for i in range(len(edges[1])):
+                for i in edges[1]:
                     if i[0] > corner_positions[1][0] + tolerance: #miro si es M
                         cont_M += 1
                     elif i[1] < corner_positions[1][0] - tolerance: #miro si es F
@@ -86,7 +86,7 @@ def classify_edges(edges, corner_positions):
                 edges_type.append(classify(cont_M,cont_F))
 
             case Edge_positions.BOTTOM:
-                for i in range(len(edges[2])):
+                for i in edges[2]:
                     if i[1] > corner_positions[2][1] + tolerance: #miro si es M
                         cont_M += 1
                     elif i[1] < corner_positions[2][1] - tolerance: #miro si es F
@@ -94,7 +94,7 @@ def classify_edges(edges, corner_positions):
                 edges_type.append(classify(cont_M,cont_F))
 
             case Edge_positions.LEFT:
-                for i in range(len(edges[3])):
+                for i in edges[3]:
                     if i[0] < corner_positions[3][0] - tolerance: #miro si es M
                         cont_M += 1
                     elif i[0] > corner_positions[3][0] + tolerance: #miro si es F
