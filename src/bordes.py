@@ -112,12 +112,13 @@ def bordes(img: Image):
     return edges
 
 
-def classificar_borde(contorno, centro_borde: vector.Point, centro_img: vector.Point):
-    mean_border_point = vector.Point(*(sum(contorno) // contorno.shape[0]))
+def parte_central_contorno(contorno, p):
+    return contorno[int((1 - p) * contorno.shape[0]) : int(p * contorno.shape[0])]
 
-    dist_mean_to_border_center = vector.magnitude(
-        vector.from_points(mean_border_point, centro_borde)
-    )
+
+def classificar_borde(contorno, centro_borde: vector.Point, centro_img: vector.Point):
+    contorno = parte_central_contorno(contorno, 0.8)
+    mean_border_point = vector.Point(*(sum(contorno) // contorno.shape[0]))
 
     dist_mean_to_img_center = vector.magnitude(
         vector.from_points(mean_border_point, centro_img)
@@ -127,10 +128,9 @@ def classificar_borde(contorno, centro_borde: vector.Point, centro_img: vector.P
         vector.from_points(centro_img, centro_borde)
     )
 
-    epsilon = 0.1*cv2.arcLength(contorno,False)
-    approx = cv2.approxPolyDP(contorno,epsilon,False)
+    epsilon = 0.1 * cv2.arcLength(contorno, False)
+    approx = cv2.approxPolyDP(contorno, epsilon, False)
 
-    COTA_ERROR = 7
     if len(approx) == 2:
         return Edge.FLAT
     elif dist_mean_to_img_center < dist_border_center_to_img_center:
@@ -140,17 +140,24 @@ def classificar_borde(contorno, centro_borde: vector.Point, centro_img: vector.P
 
 
 def ver_bordes(img: Image) -> Image:
+    for localizacion, contorno in bordes(img):
+        draw_contour_part(img, edge_location_to_colour(localizacion), 3)
+
+    return img
+
+
+def ver_bordes_clasificados(img: Image, debug=False) -> Image:
     img_center = vector.Point(img.shape[0] // 2, img.shape[1] // 2)
     for localizacion, contorno in bordes(img):
-        tipo = classificar_borde(contorno, vector.Point(*((contorno[0] + contorno[-1]) // 2)), img_center)
+        tipo = classificar_borde(
+            contorno, vector.Point(*((contorno[0] + contorno[-1]) // 2)), img_center
+        )
         draw_contour_part(img, contorno, edge_to_colour(tipo), 3)
-        cv2.circle(img, sum(contorno) // contorno.shape[0], 3, edge_to_colour(tipo), 3)
-        cv2.circle(img, (contorno[0] + contorno[-1]) // 2, 3, (255, 0, 255), 3)
-        cv2.circle(img, (750, 750), 3, (0, 0, 0), 3)
-        # a = vector.Point(*(sum(contorno) // contorno.shape[0]))
-        # b = vector.Point(*((contorno[0] + contorno[-1]) // 2))
-        # c = vector.Point(*(img.shape[:2]))
-        # print(f"{tipo} - {vector.magnitude(vector.from_points(a, b))} - {vector.magnitude(vector.from_points(b, c))}")
+        if debug:
+            aux = parte_central_contorno(contorno, 0.8)
+            cv2.circle(img, sum(aux) // aux.shape[0], 3, edge_to_colour(tipo), 3)
+            cv2.circle(img, (contorno[0] + contorno[-1]) // 2, 3, (255, 0, 255), 3)
+            cv2.circle(img, (750, 750), 3, (0, 0, 0), 3)
 
     return img
 
@@ -162,4 +169,4 @@ if __name__ == "__main__":
     parser.add_argument("src", type=Path)
     parser.add_argument("dst", type=Path)
     args = parser.parse_args()
-    image.process(ver_bordes, args.src, args.dst)
+    image.process(ver_bordes_clasificados, args.src, args.dst)
