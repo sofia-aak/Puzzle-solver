@@ -14,8 +14,16 @@ import mascara
 import esquinas
 from esquinas import Corner
 
+import vector
+
 
 class Edge(Enum):
+    FLAT = auto()
+    OUT = auto()
+    IN = auto()
+
+
+class EdgeLocation(Enum):
     TOP = auto()
     RIGHT = auto()
     BOTTOM = auto()
@@ -25,34 +33,44 @@ class Edge(Enum):
 def edge_type_from_corners(c1: Corner, c2: Corner):
     match (c1, c2):
         case (Corner.TOP_LEFT, Corner.TOP_RIGHT) | (Corner.TOP_RIGHT, Corner.TOP_LEFT):
-            return Edge.TOP
+            return EdgeLocation.TOP
         case (Corner.TOP_RIGHT, Corner.BOTTOM_RIGHT) | (
             Corner.BOTTOM_RIGHT,
             Corner.TOP_RIGHT,
         ):
-            return Edge.RIGHT
+            return EdgeLocation.RIGHT
         case (Corner.BOTTOM_RIGHT, Corner.BOTTOM_LEFT) | (
             Corner.BOTTOM_LEFT,
             Corner.BOTTOM_RIGHT,
         ):
-            return Edge.BOTTOM
+            return EdgeLocation.BOTTOM
         case (Corner.BOTTOM_LEFT, Corner.TOP_LEFT) | (
             Corner.TOP_LEFT,
             Corner.BOTTOM_LEFT,
         ):
-            return Edge.LEFT
+            return EdgeLocation.LEFT
+
+
+def edge_location_to_colour(edge: EdgeLocation):
+    match edge:
+        case EdgeLocation.TOP:
+            return (0, 0, 255)
+        case EdgeLocation.RIGHT:
+            return (0, 255, 0)
+        case EdgeLocation.BOTTOM:
+            return (255, 0, 0)
+        case EdgeLocation.LEFT:
+            return (128, 128, 128)
 
 
 def edge_to_colour(edge: Edge):
     match edge:
-        case Edge.TOP:
-            return (0, 0, 255)
-        case Edge.RIGHT:
-            return (0, 255, 0)
-        case Edge.BOTTOM:
+        case Edge.FLAT:
             return (255, 0, 0)
-        case Edge.LEFT:
-            return (128, 128, 128)
+        case Edge.IN:
+            return (0, 255, 0)
+        case Edge.OUT:
+            return (0, 0, 255)
 
 
 def draw_contour_part(img: Image, contour, colour, thickness):
@@ -94,9 +112,42 @@ def bordes(img: Image):
     return edges
 
 
+def classificar_borde(contorno, centro_borde: vector.Point, centro_img: vector.Point):
+    mean_border_point = vector.Point(*(sum(contorno) // contorno.shape[0]))
+
+    dist_mean_to_border_center = vector.magnitude(
+        vector.from_points(mean_border_point, centro_borde)
+    )
+
+    dist_mean_to_img_center = vector.magnitude(
+        vector.from_points(mean_border_point, centro_img)
+    )
+
+    dist_border_center_to_img_center = vector.magnitude(
+        vector.from_points(centro_img, centro_borde)
+    )
+
+    COTA_ERROR = 10
+    if dist_mean_to_border_center < COTA_ERROR:
+        return Edge.FLAT
+    elif dist_mean_to_img_center < dist_border_center_to_img_center:
+        return Edge.IN
+    else:
+        return Edge.OUT
+
+
 def ver_bordes(img: Image) -> Image:
-    for tipo, contorno in bordes(img):
+    img_center = vector.Point(img.shape[0] // 2, img.shape[1] // 2)
+    for localizacion, contorno in bordes(img):
+        tipo = classificar_borde(contorno, vector.Point(*((contorno[0] + contorno[-1]) // 2)), img_center)
         draw_contour_part(img, contorno, edge_to_colour(tipo), 3)
+        cv2.circle(img, sum(contorno) // contorno.shape[0], 3, edge_to_colour(tipo), 3)
+        cv2.circle(img, (contorno[0] + contorno[-1]) // 2, 3, (255, 0, 255), 3)
+        cv2.circle(img, (750, 750), 3, (0, 0, 0), 3)
+        # a = vector.Point(*(sum(contorno) // contorno.shape[0]))
+        # b = vector.Point(*((contorno[0] + contorno[-1]) // 2))
+        # c = vector.Point(*(img.shape[:2]))
+        # print(f"{tipo} - {vector.magnitude(vector.from_points(a, b))} - {vector.magnitude(vector.from_points(b, c))}")
 
     return img
 
