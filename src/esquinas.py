@@ -12,6 +12,7 @@ import mascara
 import itertools
 from enum import Enum, auto
 
+
 class Corner(Enum):
     TOP_LEFT = auto()
     TOP_RIGHT = auto()
@@ -56,22 +57,26 @@ def get_angles(edges):
     return angles
 
 
+def is_rectangle(corners, angle_error):
+    return all(
+        (a > 90 - angle_error and a < 90 + angle_error for a in get_angles(corners))
+    )
+
+
 def esquinas_aprox(img: Image):
     imgGris = cv2.cvtColor(img, cv2.COLOR_BGR2GRAY)
     imgGris = cv2.blur(imgGris, (15, 15))
 
-    corners = cv2.goodFeaturesToTrack(imgGris, 40, 0.1, 100)
-    corners = np.intp(corners)
-    corners = partition(corners, img.shape[:2])
+    possible_corners = cv2.goodFeaturesToTrack(imgGris, 40, 0.1, 100)
+    possible_corners = np.intp(possible_corners)
+    possible_corners = partition(possible_corners, img.shape[:2])
 
-    possible_edges = map(np.array, itertools.product(*corners))
-    possible_edges = (
-        edges
-        for edges in possible_edges
-        if all((a > 70 and a < 110 for a in get_angles(edges)))
+    possible_corners = map(np.array, itertools.product(*possible_corners))
+    possible_corners = (
+        corners for corners in possible_corners if is_rectangle(corners, 20)
     )
-    edges = max(possible_edges, key=cv2.contourArea)
-    return edges
+    corners = max(possible_corners, key=cv2.contourArea)
+    return corners
 
 
 def esquinas(img: Image):
