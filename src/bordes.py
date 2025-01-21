@@ -27,11 +27,20 @@ def edge_type_from_corners(c1: Corner, c2: Corner):
     match (c1, c2):
         case (Corner.TOP_LEFT, Corner.TOP_RIGHT) | (Corner.TOP_RIGHT, Corner.TOP_LEFT):
             return Edge.TOP
-        case (Corner.TOP_RIGHT, Corner.BOTTOM_RIGHT) | (Corner.BOTTOM_RIGHT, Corner.TOP_RIGHT):
+        case (Corner.TOP_RIGHT, Corner.BOTTOM_RIGHT) | (
+            Corner.BOTTOM_RIGHT,
+            Corner.TOP_RIGHT,
+        ):
             return Edge.RIGHT
-        case (Corner.BOTTOM_RIGHT, Corner.BOTTOM_LEFT) | (Corner.BOTTOM_LEFT, Corner.BOTTOM_RIGHT):
+        case (Corner.BOTTOM_RIGHT, Corner.BOTTOM_LEFT) | (
+            Corner.BOTTOM_LEFT,
+            Corner.BOTTOM_RIGHT,
+        ):
             return Edge.BOTTOM
-        case (Corner.BOTTOM_LEFT, Corner.TOP_LEFT) | (Corner.TOP_LEFT, Corner.BOTTOM_LEFT):
+        case (Corner.BOTTOM_LEFT, Corner.TOP_LEFT) | (
+            Corner.TOP_LEFT,
+            Corner.BOTTOM_LEFT,
+        ):
             return Edge.LEFT
 
 
@@ -61,20 +70,27 @@ def get_contour_index(contour, p):
 def bordes(img: Image):
     imgGris = cv2.cvtColor(img, cv2.COLOR_BGR2GRAY)
     edge_mask = mascara.edge_mask(imgGris)
-    contornos, _ = cv2.findContours(
-        edge_mask, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_NONE
-    )
+    contornos, _ = cv2.findContours(edge_mask, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_NONE)
     pieza = max(contornos, key=lambda c: cv2.contourArea(c))
     pieza = np.squeeze(pieza)
 
     corners = esquinas.esquinas(img)
-    corners = [(location, get_contour_index(pieza, c)) for c, location in zip(corners, Corner)]
+    corners = [
+        (location, get_contour_index(pieza, c)) for c, location in zip(corners, Corner)
+    ]
     corners = sorted(corners, key=lambda x: x[1])
 
     edges = []
-    edges.append((edge_type_from_corners(corners[0][0], corners[-1][0]), np.concatenate((pieza[corners[-1][1]:], pieza[:corners[0][1] + 1]), axis=0)))
+    edges.append(
+        (
+            edge_type_from_corners(corners[0][0], corners[-1][0]),
+            np.concatenate(
+                (pieza[corners[-1][1] :], pieza[: corners[0][1] + 1]), axis=0
+            ),
+        )
+    )
     for c1, c2 in itertools.pairwise(corners):
-        edges.append((edge_type_from_corners(c1[0], c2[0]), pieza[c1[1]:c2[1]+1]))
+        edges.append((edge_type_from_corners(c1[0], c2[0]), pieza[c1[1] : c2[1] + 1]))
 
     return edges
 
@@ -86,7 +102,7 @@ def ver_bordes(img: Image) -> Image:
     return img
 
 
-if __name__ == '__main__':
+if __name__ == "__main__":
     import argparse
 
     parser = argparse.ArgumentParser()

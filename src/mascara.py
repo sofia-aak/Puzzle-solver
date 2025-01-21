@@ -63,8 +63,12 @@ def center_piece(imgGris: Image, contour) -> Image:
 
 
 def edge_mask(imgGris: Image) -> Image:
-    grad_x = cv2.Sobel(imgGris, cv2.CV_16S, 1, 0, ksize=3, borderType=cv2.BORDER_DEFAULT)
-    grad_y = cv2.Sobel(imgGris, cv2.CV_16S, 0, 1, ksize=3, borderType=cv2.BORDER_DEFAULT)
+    grad_x = cv2.Sobel(
+        imgGris, cv2.CV_16S, 1, 0, ksize=3, borderType=cv2.BORDER_DEFAULT
+    )
+    grad_y = cv2.Sobel(
+        imgGris, cv2.CV_16S, 0, 1, ksize=3, borderType=cv2.BORDER_DEFAULT
+    )
 
     abs_grad_x = cv2.convertScaleAbs(grad_x)
     abs_grad_y = cv2.convertScaleAbs(grad_y)

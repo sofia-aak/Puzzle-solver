@@ -98,7 +98,9 @@ def esquinas(img: Image):
             for row in range(imgGris.shape[0] // 2, imgGris.shape[0])
             if tr_mask[column][row] == 255
         ),
-        key=lambda p: vector.magnitude(vector.from_points(p, vector.Point(imgGris.shape[0], 0))),
+        key=lambda p: vector.magnitude(
+            vector.from_points(p, vector.Point(imgGris.shape[0], 0))
+        ),
     )
 
     black = np.zeros(imgGris.shape, dtype="uint8")
@@ -112,7 +114,9 @@ def esquinas(img: Image):
             for row in range(imgGris.shape[0] // 2, imgGris.shape[0])
             if br_mask[column][row] == 255
         ),
-        key=lambda p: vector.magnitude(vector.from_points(p, vector.Point(imgGris.shape[0], imgGris.shape[1]))),
+        key=lambda p: vector.magnitude(
+            vector.from_points(p, vector.Point(imgGris.shape[0], imgGris.shape[1]))
+        ),
     )
 
     black = np.zeros(imgGris.shape, dtype="uint8")
@@ -126,7 +130,9 @@ def esquinas(img: Image):
             for row in range(imgGris.shape[0] // 2)
             if bl_mask[column][row] == 255
         ),
-        key=lambda p: vector.magnitude(vector.from_points(p, vector.Point(0, imgGris.shape[1]))),
+        key=lambda p: vector.magnitude(
+            vector.from_points(p, vector.Point(0, imgGris.shape[1]))
+        ),
     )
     return [tl, tr, br, bl]
 
