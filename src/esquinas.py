@@ -7,6 +7,7 @@ import image
 from image import Image
 
 import vector
+import mascara
 
 import itertools
 
@@ -48,7 +49,7 @@ def get_angles(edges):
     return angles
 
 
-def esquinas(img: Image) -> Image:
+def esquinas_aprox(img: Image):
     imgGris = cv2.cvtColor(img, cv2.COLOR_BGR2GRAY)
     imgGris = cv2.blur(imgGris, (15, 15))
 
@@ -66,6 +67,70 @@ def esquinas(img: Image) -> Image:
     return edges
 
 
+def esquinas(img: Image):
+    imgGris = cv2.cvtColor(img, cv2.COLOR_BGR2GRAY)
+    edge_mask = mascara.edge_mask(imgGris)
+
+    esquinas_aproximadas = esquinas_aprox(img)
+
+    black = np.zeros(imgGris.shape, dtype="uint8")
+    tl_corner_mask = cv2.circle(black, esquinas_aproximadas[0], 30, 255, cv2.FILLED)
+
+    tl_mask = cv2.bitwise_and(edge_mask, tl_corner_mask)
+    tl = min(
+        (
+            vector.Point(row, column)
+            for column in range(imgGris.shape[1] // 2)
+            for row in range(imgGris.shape[0] // 2)
+            if tl_mask[column][row] == 255
+        ),
+        key=lambda p: vector.magnitude(vector.from_points(p, vector.Point(0, 0))),
+    )
+
+    black = np.zeros(imgGris.shape, dtype="uint8")
+    tr_corner_mask = cv2.circle(black, esquinas_aproximadas[1], 30, 255, cv2.FILLED)
+
+    tr_mask = cv2.bitwise_and(edge_mask, tr_corner_mask)
+    tr = min(
+        (
+            vector.Point(row, column)
+            for column in range(imgGris.shape[1] // 2)
+            for row in range(imgGris.shape[0] // 2, imgGris.shape[0])
+            if tr_mask[column][row] == 255
+        ),
+        key=lambda p: vector.magnitude(vector.from_points(p, vector.Point(imgGris.shape[0], 0))),
+    )
+
+    black = np.zeros(imgGris.shape, dtype="uint8")
+    br_corner_mask = cv2.circle(black, esquinas_aproximadas[2], 30, 255, cv2.FILLED)
+
+    br_mask = cv2.bitwise_and(edge_mask, br_corner_mask)
+    br = min(
+        (
+            vector.Point(row, column)
+            for column in range(imgGris.shape[1] // 2, imgGris.shape[1])
+            for row in range(imgGris.shape[0] // 2, imgGris.shape[0])
+            if br_mask[column][row] == 255
+        ),
+        key=lambda p: vector.magnitude(vector.from_points(p, vector.Point(imgGris.shape[0], imgGris.shape[1]))),
+    )
+
+    black = np.zeros(imgGris.shape, dtype="uint8")
+    bl_corner_mask = cv2.circle(black, esquinas_aproximadas[3], 30, 255, cv2.FILLED)
+
+    bl_mask = cv2.bitwise_and(edge_mask, bl_corner_mask)
+    bl = min(
+        (
+            vector.Point(row, column)
+            for column in range(imgGris.shape[1] // 2, imgGris.shape[1])
+            for row in range(imgGris.shape[0] // 2)
+            if bl_mask[column][row] == 255
+        ),
+        key=lambda p: vector.magnitude(vector.from_points(p, vector.Point(0, imgGris.shape[1]))),
+    )
+    return [tl, tr, br, bl]
+
+
 def ver_esquinas(img: Image) -> Image:
     edges = esquinas(img)
 
@@ -73,7 +138,6 @@ def ver_esquinas(img: Image) -> Image:
     cv2.circle(img, edges[1], 5, (0, 255, 0), -1)
     cv2.circle(img, edges[2], 5, (255, 0, 0), -1)
     cv2.circle(img, edges[3], 5, (128, 128, 128), -1)
-    cv2.drawContours(img, [edges], 0, (0, 255, 0), 3)
 
     return img
 
