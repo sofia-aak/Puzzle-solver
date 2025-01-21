@@ -62,6 +62,19 @@ def center_piece(imgGris: Image, contour) -> Image:
     return cv2.warpAffine(imgGris, translation_matrix, (cols, rows))
 
 
+def edge_mask(imgGris: Image) -> Image:
+    grad_x = cv2.Sobel(imgGris, cv2.CV_16S, 1, 0, ksize=3, borderType=cv2.BORDER_DEFAULT)
+    grad_y = cv2.Sobel(imgGris, cv2.CV_16S, 0, 1, ksize=3, borderType=cv2.BORDER_DEFAULT)
+
+    abs_grad_x = cv2.convertScaleAbs(grad_x)
+    abs_grad_y = cv2.convertScaleAbs(grad_y)
+
+    grad = cv2.addWeighted(abs_grad_x, 0.5, abs_grad_y, 0.5, 0)
+    _, grad = cv2.threshold(grad, 30, 255, cv2.THRESH_BINARY)
+
+    return grad
+
+
 def mascara(imgBGR: Image) -> Image:
     imgBGR = crop(imgBGR)
     imgGris = cv2.cvtColor(imgBGR, cv2.COLOR_BGR2GRAY)
