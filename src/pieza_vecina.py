@@ -31,6 +31,7 @@ class EdgeToMatch():
             self.flat_edge_position = edge.prev()
 
         _, edge_contour = bordes.bordes(piece_img)[edge.value]
+        edge_contour = bordes.parte_central_contorno(edge_contour, 0.8)
         edge_mask = np.zeros(p1.shape[:2], np.uint8)
         bordes.draw_contour_part(edge_mask, edge_contour, 255, 200)
         self.inv_mask = cv2.bitwise_not(edge_mask)
@@ -73,7 +74,10 @@ def join_pieces_left_right(p1: EdgeToMatch, p2):
     p2 = match_corners(p2, p1, corners_to_match)
     p2 = cv2.cvtColor(p2, cv2.COLOR_BGR2GRAY)
 
-    return cv2.bitwise_or(p2, p1.piece_img)
+    img = cv2.bitwise_or(p2, p1.piece_img)
+    cv2.line(img, p1.corners_location[1], corners_to_match[1], 255, 1)
+    cv2.floodFill(img, None, (0, 0), 255)
+    return cv2.bitwise_or(img, p1.inv_mask)
 
 
 def is_match_left_right(edge_to_match: EdgeToMatch, edge_piece):
@@ -87,8 +91,9 @@ def is_match_left_right(edge_to_match: EdgeToMatch, edge_piece):
 
     joined_pieces = join_pieces_left_right(edge_to_match, edge_piece)
 
-    x = cv2.bitwise_or(joined_pieces, edge_to_match.inv_mask)
-    return np.count_nonzero(cv2.bitwise_not(x)) < 37000
+    x = joined_pieces
+    print(np.count_nonzero(cv2.bitwise_not(x)))
+    return np.count_nonzero(cv2.bitwise_not(x)) < 4000
 
 
 p1 = cv2.imread('clasificadas/Esquina/IMG_2135.JPG', cv2.IMREAD_COLOR)
@@ -102,17 +107,17 @@ s.mkdir(exist_ok=True)
 for file in dir_edges.iterdir():
     edge_piece = cv2.imread(str(file), cv2.IMREAD_COLOR)
 
-    # edges = bordes.clasificar_bordes(edge_piece)
-    # flat_edge = next(filter(lambda x: x[1] == Edge.FLAT, zip(EdgeLocation, edges)))[0]
-    # edge_piece = place_flat_edge(edge_piece, p1l.flat_edge_position, flat_edge)
+    edges = bordes.clasificar_bordes(edge_piece)
+    flat_edge = next(filter(lambda x: x[1] == Edge.FLAT, zip(EdgeLocation, edges)))[0]
+    edge_piece = place_flat_edge(edge_piece, p1l.flat_edge_position, flat_edge)
 
-    # edges = bordes.clasificar_bordes(edge_piece)
-    # if edges[p1l.edge.opposite().value] == p1l.type:
-    #     continue
+    edges = bordes.clasificar_bordes(edge_piece)
+    if edges[p1l.edge.opposite().value] == p1l.type:
+        continue
 
-    # joined_pieces = join_pieces_left_right(p1l, edge_piece)
+    joined_pieces = join_pieces_left_right(p1l, edge_piece)
 
-    # cv2.imwrite(str(s.joinpath(file.name)), joined_pieces)
+    cv2.imwrite(str(s.joinpath(file.name)), joined_pieces)
     if is_match_left_right(p1l, edge_piece):
         print(file.name)
     #     break
