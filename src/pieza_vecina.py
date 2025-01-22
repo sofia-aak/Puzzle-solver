@@ -111,17 +111,17 @@ best_match = ""
 for file in dir_edges.iterdir():
     edge_piece = cv2.imread(str(file), cv2.IMREAD_COLOR)
 
-    edges = bordes.clasificar_bordes(edge_piece)
-    flat_edge = next(filter(lambda x: x[1] == Edge.FLAT, zip(EdgeLocation, edges)))[0]
-    edge_piece = place_flat_edge(edge_piece, p1l.flat_edge_position, flat_edge)
+    # edges = bordes.clasificar_bordes(edge_piece)
+    # flat_edge = next(filter(lambda x: x[1] == Edge.FLAT, zip(EdgeLocation, edges)))[0]
+    # edge_piece = place_flat_edge(edge_piece, p1l.flat_edge_position, flat_edge)
 
-    edges = bordes.clasificar_bordes(edge_piece)
-    if edges[p1l.edge.opposite().value] == p1l.type:
-        continue
+    # edges = bordes.clasificar_bordes(edge_piece)
+    # if edges[p1l.edge.opposite().value] == p1l.type:
+    #     continue
 
-    joined_pieces = join_pieces_left_right(p1l, edge_piece)
+    # joined_pieces = join_pieces_left_right(p1l, edge_piece)
 
-    cv2.imwrite(str(s.joinpath(file.name)), joined_pieces)
+    # cv2.imwrite(str(s.joinpath(file.name)), joined_pieces)
     x =  is_match_left_right(p1l, edge_piece)
     if x is not None and x < best_match_score:
         best_match_score = x
