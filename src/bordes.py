@@ -24,10 +24,33 @@ class Edge(Enum):
 
 
 class EdgeLocation(Enum):
-    TOP = auto()
-    RIGHT = auto()
-    BOTTOM = auto()
-    LEFT = auto()
+    TOP = 0
+    LEFT = 1
+    BOTTOM = 2
+    RIGHT = 3
+
+    def succ(self):
+        if self.value == 0:
+            return EdgeLocation(3)
+        else:
+            return EdgeLocation(self.value - 1)
+
+    def prev(self):
+        if self.value == 3:
+            return EdgeLocation(0)
+        else:
+            return EdgeLocation(self.value + 1)
+
+    def corners(self):
+        match self:
+            case EdgeLocation.TOP:
+                return (Corner.TOP_LEFT, Corner.TOP_RIGHT)
+            case EdgeLocation.LEFT:
+                return (Corner.TOP_LEFT, Corner.BOTTOM_LEFT)
+            case EdgeLocation.BOTTOM:
+                return (Corner.BOTTOM_RIGHT, Corner.BOTTOM_LEFT)
+            case EdgeLocation.RIGHT:
+                return (Corner.TOP_RIGHT, Corner.BOTTOM_RIGHT)
 
 
 def edge_type_from_corners(c1: Corner, c2: Corner):

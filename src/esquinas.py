@@ -10,14 +10,14 @@ import vector
 import mascara
 
 import itertools
-from enum import Enum, auto
+from enum import Enum
 
 
 class Corner(Enum):
-    TOP_LEFT = auto()
-    TOP_RIGHT = auto()
-    BOTTOM_RIGHT = auto()
-    BOTTOM_LEFT = auto()
+    TOP_LEFT = 0
+    TOP_RIGHT = 1
+    BOTTOM_RIGHT = 2
+    BOTTOM_LEFT = 3
 
 
 def partition(corners, img_size):
