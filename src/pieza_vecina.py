@@ -21,6 +21,8 @@ class EdgeToMatch():
 
         corners = esquinas.esquinas(piece_img)
         self.corners_location = [corners[edge.corners()[0].value], corners[edge.corners()[1].value]]
+        if edge == EdgeLocation.TOP or edge == EdgeLocation.BOTTOM:
+            self.corners_location = [self.corners_location[1], self.corners_location[0]]
 
         edges = bordes.clasificar_bordes(piece_img)
         self.type = edges[edge.value]
@@ -75,8 +77,8 @@ def join_pieces_left_right(p1: EdgeToMatch, p2):
     p2 = cv2.cvtColor(p2, cv2.COLOR_BGR2GRAY)
 
     img = cv2.bitwise_or(p2, p1.piece_img)
-    cv2.line(img, p1.corners_location[1], corners_to_match[1], 255, 1)
-    cv2.floodFill(img, None, (0, 0), 255)
+    # cv2.line(img, p1.corners_location[1], corners_to_match[1], 255, 1)
+    # cv2.floodFill(img, None, (0, 0), 255)
     return cv2.bitwise_or(img, p1.inv_mask)
 
 
@@ -87,22 +89,24 @@ def is_match_left_right(edge_to_match: EdgeToMatch, edge_piece):
 
     edges = bordes.clasificar_bordes(edge_piece)
     if edges[edge_to_match.edge.opposite().value] == edge_to_match.type:
-        return False
+        return None
 
     joined_pieces = join_pieces_left_right(edge_to_match, edge_piece)
 
     x = joined_pieces
-    print(np.count_nonzero(cv2.bitwise_not(x)))
-    return np.count_nonzero(cv2.bitwise_not(x)) < 4000
+    return np.count_nonzero(cv2.bitwise_not(x))
 
 
-p1 = cv2.imread('clasificadas/Esquina/IMG_2135.JPG', cv2.IMREAD_COLOR)
+p1 = cv2.imread('clasificadas/Esquina/PhotoPuzzle2.JPG', cv2.IMREAD_COLOR)
 
-p1l = EdgeToMatch(p1, EdgeLocation.LEFT)
+p1l = EdgeToMatch(p1, EdgeLocation.BOTTOM)
 
 dir_edges = Path("clasificadas/Lado/")
 s = Path("test/")
 s.mkdir(exist_ok=True)
+
+best_match_score = 10000000
+best_match = ""
 
 for file in dir_edges.iterdir():
     edge_piece = cv2.imread(str(file), cv2.IMREAD_COLOR)
@@ -118,6 +122,9 @@ for file in dir_edges.iterdir():
     joined_pieces = join_pieces_left_right(p1l, edge_piece)
 
     cv2.imwrite(str(s.joinpath(file.name)), joined_pieces)
-    if is_match_left_right(p1l, edge_piece):
-        print(file.name)
-    #     break
+    x =  is_match_left_right(p1l, edge_piece)
+    if x is not None and x < best_match_score:
+        best_match_score = x
+        best_match = file.name
+
+print(best_match)
