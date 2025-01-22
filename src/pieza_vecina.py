@@ -11,8 +11,36 @@ from bordes import EdgeLocation, Edge
 
 import vector
 
+from image import Image
 
-def match_corners(img, fixed_corners, img_corners):
+
+# Debe ser una esquina y el lado el izquierdo o derecho
+class EdgeToMatch():
+    def __init__(self, piece_img: Image, edge: EdgeLocation):
+        self.edge = edge
+
+        corners = esquinas.esquinas(piece_img)
+        self.corners_location = [corners[edge.corners()[0].value], corners[edge.corners()[1].value]]
+
+        edges = bordes.clasificar_bordes(piece_img)
+        self.type = edges[edge.value]
+
+        if edges[edge.succ().value] == Edge.FLAT:
+            self.flat_edge_position = edge.succ()
+        else:
+            self.flat_edge_position = edge.prev()
+
+        _, edge_contour = bordes.bordes(piece_img)[edge.value]
+        edge_mask = np.zeros(p1.shape[:2], np.uint8)
+        bordes.draw_contour_part(edge_mask, edge_contour, 255, 200)
+        self.inv_mask = cv2.bitwise_not(edge_mask)
+
+        self.piece_img = cv2.cvtColor(piece_img, cv2.COLOR_BGR2GRAY)
+
+
+def match_corners(img, edge_to_match: EdgeToMatch, img_corners):
+    fixed_corners = edge_to_match.corners_location
+
     v1 = vector.from_points(*fixed_corners)
     v2 = vector.from_points(*img_corners)
     rotation_matrix = cv2.getRotationMatrix2D(img_corners[0], -vector.angle_between(v1, v2), 1.0)
@@ -38,42 +66,34 @@ def place_flat_edge(img, desire_edge, flat_edge):
     return cv2.warpAffine(img, rotation_matrix, (img.shape[1], img.shape[0]))
 
 
-def join_pieces_left_right(p1, corners_left_edge, p2, flat_edge):
-    p2 = place_flat_edge(p2, EdgeLocation.TOP, flat_edge)
-
-    corners_p2_rotated = esquinas.esquinas(p2)
-    corners_to_match = (corners_p2_rotated[Corner.TOP_RIGHT.value], corners_p2_rotated[Corner.BOTTOM_RIGHT.value])
-    p2 = match_corners(p2, corners_left_edge, corners_to_match)
+def join_pieces_left_right(p1: EdgeToMatch, p2):
+    corners_p2 = esquinas.esquinas(p2)
+    edge = p1.edge.opposite()
+    corners_to_match = (corners_p2[edge.corners()[0].value], corners_p2[edge.corners()[1].value])
+    p2 = match_corners(p2, p1, corners_to_match)
     p2 = cv2.cvtColor(p2, cv2.COLOR_BGR2GRAY)
 
-    return cv2.bitwise_or(p2, p1)
+    return cv2.bitwise_or(p2, p1.piece_img)
 
 
-def is_match_left_right(piece_to_match, corners_left_edge, border_to_match_type, piece_to_match_edge_inv_mask, edge_piece):
+def is_match_left_right(edge_to_match: EdgeToMatch, edge_piece):
     edges = bordes.clasificar_bordes(edge_piece)
-
     flat_edge = next(filter(lambda x: x[1] == Edge.FLAT, zip(EdgeLocation, edges)))[0]
-    if edges[flat_edge.succ().value] == border_to_match_type:
+    edge_piece = place_flat_edge(edge_piece, edge_to_match.flat_edge_position, flat_edge)
+
+    edges = bordes.clasificar_bordes(edge_piece)
+    if edges[edge_to_match.edge.opposite().value] == edge_to_match.type:
         return False
 
-    joined_pieces = join_pieces_left_right(piece_to_match, corners_left_edge, edge_piece, flat_edge)
+    joined_pieces = join_pieces_left_right(edge_to_match, edge_piece)
 
-    x = cv2.bitwise_or(joined_pieces, piece_to_match_edge_inv_mask)
-    return np.count_nonzero(cv2.bitwise_not(x)) < 40000
+    x = cv2.bitwise_or(joined_pieces, edge_to_match.inv_mask)
+    return np.count_nonzero(cv2.bitwise_not(x)) < 37000
 
 
-p1 = cv2.imread('clasificadas/Esquina/IMG_2132.JPG', cv2.IMREAD_COLOR)
+p1 = cv2.imread('clasificadas/Esquina/IMG_2135.JPG', cv2.IMREAD_COLOR)
 
-corners = esquinas.esquinas(p1)
-corners_left_edge = (corners[Corner.TOP_LEFT.value], corners[Corner.BOTTOM_LEFT.value])
-
-_, edge = bordes.bordes(p1)[EdgeLocation.LEFT.value]
-edge_type = bordes.clasificar_bordes(p1)[EdgeLocation.LEFT.value]
-edge_mask = np.zeros(p1.shape[:2], np.uint8)
-bordes.draw_contour_part(edge_mask, edge, 255, 200)
-edge_inv_mask = cv2.bitwise_not(edge_mask)
-
-p1 = cv2.cvtColor(p1, cv2.COLOR_BGR2GRAY)
+p1l = EdgeToMatch(p1, EdgeLocation.LEFT)
 
 dir_edges = Path("clasificadas/Lado/")
 s = Path("test/")
@@ -81,15 +101,18 @@ s.mkdir(exist_ok=True)
 
 for file in dir_edges.iterdir():
     edge_piece = cv2.imread(str(file), cv2.IMREAD_COLOR)
-    edges = bordes.clasificar_bordes(edge_piece)
 
-    flat_edge = next(filter(lambda x: x[1] == Edge.FLAT, zip(EdgeLocation, edges)))[0]
-    if edges[flat_edge.succ().value] == edge_type:
-        continue
+    # edges = bordes.clasificar_bordes(edge_piece)
+    # flat_edge = next(filter(lambda x: x[1] == Edge.FLAT, zip(EdgeLocation, edges)))[0]
+    # edge_piece = place_flat_edge(edge_piece, p1l.flat_edge_position, flat_edge)
 
-    joined_pieces = join_pieces_left_right(p1, corners_left_edge, edge_piece, flat_edge)
+    # edges = bordes.clasificar_bordes(edge_piece)
+    # if edges[p1l.edge.opposite().value] == p1l.type:
+    #     continue
 
-    cv2.imwrite(str(s.joinpath(file.name)), joined_pieces)
-    if is_match_left_right(p1, corners_left_edge, edge_type, edge_inv_mask, edge_piece):
+    # joined_pieces = join_pieces_left_right(p1l, edge_piece)
+
+    # cv2.imwrite(str(s.joinpath(file.name)), joined_pieces)
+    if is_match_left_right(p1l, edge_piece):
         print(file.name)
     #     break

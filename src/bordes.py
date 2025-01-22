@@ -52,6 +52,17 @@ class EdgeLocation(Enum):
             case EdgeLocation.RIGHT:
                 return (Corner.TOP_RIGHT, Corner.BOTTOM_RIGHT)
 
+    def opposite(self):
+        match self:
+            case EdgeLocation.TOP:
+                return EdgeLocation.BOTTOM
+            case EdgeLocation.LEFT:
+                return EdgeLocation.RIGHT
+            case EdgeLocation.BOTTOM:
+                return EdgeLocation.TOP
+            case EdgeLocation.RIGHT:
+                return EdgeLocation.LEFT
+
 
 def edge_type_from_corners(c1: Corner, c2: Corner):
     match (c1, c2):
